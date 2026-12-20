@@ -163,6 +163,11 @@ Google Photos → Settings → Backup → Back up device folders.
 
 NudeNet is AGPL-3.0. This repository only lists it as a dependency and doesn't include its code.
 
+## Contributions
+
+This repository is shared for viewing and download only. It does not accept contributions,
+issues or pull requests. Feel free to fork it and adapt it for your own use under the license below.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).

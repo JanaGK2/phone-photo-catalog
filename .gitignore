@@ -1,0 +1,22 @@
+# Never commit photos or anything derived from them
+*.jpg
+*.jpeg
+*.png
+*.heic
+*.webp
+*.mp4
+*.csv
+*.html
+*.txt
+!requirements.txt
+*.log
+tmp/
+test*/
+data/
+# Python
+.venv/
+__pycache__/
+.DS_Store
+
+# Personal definitions of sensitive content
+local_rules.py

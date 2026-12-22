@@ -20,3 +20,10 @@ __pycache__/
 
 # Personal definitions of sensitive content
 local_rules.py
+
+# Face data and staged copies
+*.json
+*.npy
+*.args
+faces/
+staging/

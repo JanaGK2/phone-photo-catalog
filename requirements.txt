@@ -1,3 +1,7 @@
 pillow
 requests
 nudenet
+insightface
+onnxruntime
+scikit-learn
+numpy

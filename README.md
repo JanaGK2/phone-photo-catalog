@@ -75,6 +75,22 @@ Start from `local_rules_example.py`. Flagged photos are reviewed by hand and can
    - Check that the Google Photos cloud copies stayed, that nothing was uploaded twice, and that
      backup for the Archive folder is off.
    - Check that Aves finds the photos by their keywords.
+8. **Private review.** A local page listed every flagged photo with tick boxes. The ticked ones
+   were moved to a private folder on the Mac (with a manifest of what moved where), and moved to
+   the Google Photos Locked Folder by hand. `archive.py` always skips photos in that manifest.
+9. **Staging.** `archive.py stage` writes the tags into copies of every photo (XMP, IPTC and EXIF;
+   file dates kept). The Mac photo folder stays untouched as a backup.
+10. **People (optional).** `faces.py` finds faces in the staged copies with InsightFace, groups them
+    and builds a naming page. Only the people you name get a keyword (and the XMP "person in image"
+    field). All of it runs on the Mac.
+11. **Migration.** `archive.py push` works in batches of 500: check each phone original against the
+    Mac copy, push the tagged copies, verify each one by md5, and only then delete the originals.
+    Photos whose phone version differs (edited on the phone) are skipped and logged.
+    `archive.py private` then removes the private photos from the phone after checking each one
+    against its private copy.
+12. **Media index lesson.** Per-file `MEDIA_SCANNER_SCAN_FILE` broadcasts left the new files
+    marked as "pending" in Android's media index, so gallery apps didn't show them.
+    A full `scan_volume` call fixes that, and the scripts now use it.
 
 ## Hardware notes
 
@@ -115,10 +131,22 @@ Environment variables:
 ./start.sh     # then open <data>/progress.html
 ./stop.sh
 
-# Move tagged photos to the phone's Archive (dry run first, then small batches)
-.venv/bin/python archive.py --limit 5
-.venv/bin/python archive.py --limit 5 --go --delete
+# Write tags into copies (no phone needed)
+.venv/bin/python archive.py stage --go
+
+# Optional: name the people
+.venv/bin/python faces.py detect && .venv/bin/python faces.py cluster && .venv/bin/python faces.py page
+.venv/bin/python faces.py apply ~/Downloads/face_names.json --go
+
+# Move to the phone's Archive: dry run, a test batch, then the rest
+.venv/bin/python archive.py push
+.venv/bin/python archive.py push --batch 50 --limit 50 --go --delete
+.venv/bin/python archive.py push --batch 500 --go --delete
+.venv/bin/python archive.py private --go --delete
 ```
+
+In Aves, keywords and names are **tags**: type a word in search and pick it from the tags
+suggestions. A plain text search (pressing Enter) only matches file names.
 
 ## Repeating it for new photos
 
@@ -128,7 +156,7 @@ Environment variables:
 4. On the phone, turn on USB debugging just for this session:
    - Tap Build number 7 times.
    - Developer options → USB debugging.
-5. Run `archive.py` in batches.
+5. Run `archive.py stage`, optionally `faces.py`, then `archive.py push` in batches.
    - Always remove originals with this script or a file manager.
    - Never remove them inside the Google Photos app, which also deletes the cloud copy.
 6. On the phone, revoke the USB debugging authorisations and switch Developer options off.
@@ -142,7 +170,8 @@ Google Photos → Settings → Backup → Back up device folders.
 - The repository holds code and docs only:
   - Photos, file lists, results, logs and generated pages live in the data folder, outside the repo.
   - `.gitignore` blocks images, CSV, HTML, logs and lists as an extra safety net.
-- Faces aren't identified.
+- Faces are only named if you run the optional `faces.py` step and type names yourself.
+  Face crops, embeddings and names stay in the data folder and are never committed.
 
 ## Credits
 
@@ -156,6 +185,10 @@ Google Photos → Settings → Backup → Back up device folders.
 | [NudeNet](https://github.com/notAI-tech/NudeNet) by notAI.tech | Local sensitive-content detector | AGPL-3.0 |
 | [ExifTool](https://exiftool.org) by Phil Harvey | Reading dates and writing XMP/IPTC tags | Perl Artistic License or GPL |
 | [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) (`adb`) by Google | Copying and verifying files on the phone | Android SDK terms (source code Apache-2.0) |
+| [InsightFace](https://github.com/deepinsight/insightface) (`buffalo_l` model) | Optional local face detection and grouping | Code MIT; the pretrained models are for non-commercial research use only |
+| [ONNX Runtime](https://onnxruntime.ai) | Running the face model | MIT |
+| [scikit-learn](https://scikit-learn.org) | Grouping faces (DBSCAN) | BSD-3-Clause |
+| [NumPy](https://numpy.org) | Face embeddings | BSD-3-Clause |
 | [Pillow](https://python-pillow.org) | Resizing images | MIT-CMU |
 | [Requests](https://requests.readthedocs.io) | Talking to the Ollama API | Apache-2.0 |
 | [Python](https://www.python.org) | Scripts | PSF License |

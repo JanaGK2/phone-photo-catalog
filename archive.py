@@ -8,7 +8,8 @@ For each photo in results.csv (in the data folder):
   4. only with --delete: remove the original from the phone's Camera/Screenshots folder.
 
 It is a dry run unless you pass --go. Photos flagged for review are skipped unless
---include-flagged is given. Every action is logged to <data>/archive_log.csv.
+--include-flagged is given. Photos listed in <data>/private_manifest.csv (moved to a
+private folder) are always skipped. Every action is logged to <data>/archive_log.csv.
 
 Usage:
   python archive.py --limit 5                # dry run: show what would happen
@@ -79,8 +80,10 @@ def main():
     done = set()
     if log_path.exists():
         done = {r["path"] for r in csv.DictReader(open(log_path)) if r["status"] in ("archived", "archived+deleted")}
+    manifest = DATA / "private_manifest.csv"
+    private = {r["original_path"] for r in csv.DictReader(open(manifest))} if manifest.exists() else set()
     rows = [r for r in csv.DictReader(open(DATA / "results.csv"))
-            if not r.get("error") and r["path"] not in done
+            if not r.get("error") and r["path"] not in done and r["path"] not in private
             and Path(r["path"]).parent.name in PHONE_DIRS
             and (a.include_flagged or not flagged(r))]
     rows = rows[:a.limit]
